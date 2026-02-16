@@ -215,7 +215,7 @@ export default function AddProjectModal({ open, onClose, refresh }) {
             fontWeight: 600,
             textAlign: 'center'
           }}>
-            Add New Project
+            Add Project
           </h2>
 
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -551,7 +551,7 @@ export default function AddProjectModal({ open, onClose, refresh }) {
             marginBottom: '24px',
             fontWeight: 600
           }}>
-            Add New Project
+            Add Project
           </h2>
 
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>

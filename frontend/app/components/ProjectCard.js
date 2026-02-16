@@ -259,7 +259,7 @@ export default function ProjectCard({ project, refresh }) {
           </p>
         </div>
         <div style={{ gridColumn: 'span 2' }}>
-          <p style={{ fontSize: '11px', color: '#7f8c8d', marginBottom: 2 }}>Remaining</p>
+          <p style={{ fontSize: '11px', color: '#7f8c8d', marginBottom: 2 }}>Remaining Budget</p>
           <p style={{ 
             fontWeight: 600, 
             color: Number(projectData.remaining_budget) < 0 ? '#e74c3c' : '#27ae60',
@@ -335,7 +335,7 @@ export default function ProjectCard({ project, refresh }) {
       </div>
       
       <div>
-        <p style={{ fontSize: '11px', color: '#7f8c8d', marginBottom: 2 }}>Remaining</p>
+        <p style={{ fontSize: '11px', color: '#7f8c8d', marginBottom: 2 }}>Remaining Budget</p>
         <p style={{ 
           fontWeight: 600, 
           color: Number(projectData.remaining_budget) < 0 ? '#e74c3c' : '#27ae60',

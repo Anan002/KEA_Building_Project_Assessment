@@ -9,6 +9,7 @@ export default function ExpenseForm({ projectId, refresh }) {
     category: 'material'
   });
   
+  const [amountError, setAmountError] = useState('');
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
 
@@ -24,8 +25,66 @@ export default function ExpenseForm({ projectId, refresh }) {
     return () => window.removeEventListener('resize', checkScreenSize);
   }, []);
 
+  const validateAmount = (value) => {
+    if (!value) return 'Amount is required';
+    
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return 'Please enter a valid number';
+    if (numValue <= 0) return 'Amount must be greater than 0';
+    if (numValue > 1000000000) return 'Amount is too large';
+    
+    return '';
+  };
+
+  const handleAmountChange = (e) => {
+    const value = e.target.value;
+    setForm({ ...form, amount: value });
+    
+    // Real-time validation
+    const error = validateAmount(value);
+    setAmountError(error);
+  };
+
+  const handleAmountBlur = (e) => {
+    const value = e.target.value;
+    const error = validateAmount(value);
+    setAmountError(error);
+    
+    // If valid, ensure it's formatted to 2 decimal places
+    if (!error && value) {
+      const numValue = parseFloat(value);
+      setForm({ ...form, amount: numValue.toFixed(2) });
+    }
+  };
+
+  const handleAmountFocus = (e) => {
+    e.target.style.borderColor = amountError ? '#e74c3c' : '#3498db';
+    e.target.style.backgroundColor = 'white';
+    e.target.style.boxShadow = amountError ? '0 0 0 3px rgba(231, 76, 60, 0.1)' : '0 0 0 3px rgba(52, 152, 219, 0.1)';
+  };
+
+  const handleInputFocus = (e, color = '#3498db') => {
+    e.target.style.borderColor = color;
+    e.target.style.backgroundColor = 'white';
+    e.target.style.boxShadow = `0 0 0 3px rgba(52, 152, 219, 0.1)`;
+  };
+
+  const handleInputBlur = (e) => {
+    e.target.style.borderColor = '#e2e8f0';
+    e.target.style.backgroundColor = '#f8fafc';
+    e.target.style.boxShadow = 'none';
+  };
+
   const submit = async (e) => {
     e.preventDefault();
+    
+    // Validate before submission
+    const error = validateAmount(form.amount);
+    if (error) {
+      setAmountError(error);
+      return;
+    }
+    
     if (!form.description || !form.amount) return;
     
     try {
@@ -36,6 +95,7 @@ export default function ExpenseForm({ projectId, refresh }) {
       });
       
       setForm({ description: '', amount: '', category: 'material' });
+      setAmountError('');
       refresh();
     } catch (err) {
       console.error('Error adding expense:', err);
@@ -83,6 +143,8 @@ export default function ExpenseForm({ projectId, refresh }) {
               placeholder="e.g., Cement, Workers, etc."
               value={form.description}
               onChange={e => setForm({ ...form, description: e.target.value })}
+              onFocus={(e) => handleInputFocus(e)}
+              onBlur={handleInputBlur}
               style={{
                 width: '100%',
                 padding: '12px',
@@ -93,21 +155,11 @@ export default function ExpenseForm({ projectId, refresh }) {
                 transition: 'all 0.3s',
                 backgroundColor: '#f8fafc'
               }}
-              onFocus={(e) => {
-                e.target.style.borderColor = '#3498db';
-                e.target.style.backgroundColor = 'white';
-                e.target.style.boxShadow = '0 0 0 3px rgba(52, 152, 219, 0.1)';
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = '#e2e8f0';
-                e.target.style.backgroundColor = '#f8fafc';
-                e.target.style.boxShadow = 'none';
-              }}
               required
             />
           </div>
 
-          {/* Amount Field */}
+          {/* Amount Field with Validation */}
           <div>
             <label style={{
               display: 'block',
@@ -116,37 +168,47 @@ export default function ExpenseForm({ projectId, refresh }) {
               marginBottom: '4px',
               fontWeight: 500
             }}>
-              Amount (AED)
+              Amount (AED) <span style={{ color: '#e74c3c' }}>*</span>
             </label>
             <input
               type="number"
-              min="0"
+              min="0.01"
               step="0.01"
               placeholder="0.00"
               value={form.amount}
-              onChange={e => setForm({ ...form, amount: e.target.value })}
+              onChange={handleAmountChange}
+              onBlur={handleAmountBlur}
+              onFocus={handleAmountFocus}
               style={{
                 width: '100%',
                 padding: '12px',
-                border: '1px solid #e2e8f0',
+                border: `1px solid ${amountError ? '#e74c3c' : '#e2e8f0'}`,
                 borderRadius: '8px',
                 fontSize: '14px',
                 outline: 'none',
                 transition: 'all 0.3s',
                 backgroundColor: '#f8fafc'
               }}
-              onFocus={(e) => {
-                e.target.style.borderColor = '#3498db';
-                e.target.style.backgroundColor = 'white';
-                e.target.style.boxShadow = '0 0 0 3px rgba(52, 152, 219, 0.1)';
-              }}
-              onBlur={(e) => {
-                e.target.style.borderColor = '#e2e8f0';
-                e.target.style.backgroundColor = '#f8fafc';
-                e.target.style.boxShadow = 'none';
-              }}
               required
             />
+            {amountError && (
+              <p style={{ 
+                color: '#e74c3c', 
+                fontSize: '12px', 
+                marginTop: '4px',
+                marginBottom: 0
+              }}>
+                ⚠️ {amountError}
+              </p>
+            )}
+            <p style={{ 
+              color: '#7f8c8d', 
+              fontSize: '11px', 
+              marginTop: '4px',
+              marginBottom: 0
+            }}>
+              Minimum amount: 0.01 AED
+            </p>
           </div>
 
           {/* Category Field */}
@@ -163,6 +225,8 @@ export default function ExpenseForm({ projectId, refresh }) {
             <select
               value={form.category}
               onChange={e => setForm({ ...form, category: e.target.value })}
+              onFocus={(e) => handleInputFocus(e)}
+              onBlur={handleInputBlur}
               style={{
                 width: '100%',
                 padding: '12px',
@@ -183,32 +247,38 @@ export default function ExpenseForm({ projectId, refresh }) {
           {/* Submit Button */}
           <button 
             type="submit"
+            disabled={!!amountError || !form.amount || !form.description}
             style={{
               width: '100%',
-              backgroundColor: '#3498db',
+              backgroundColor: (!amountError && form.amount && form.description) ? '#3498db' : '#bdc3c7',
               color: 'white',
               border: 'none',
               borderRadius: '8px',
               padding: '14px',
               fontSize: '15px',
               fontWeight: 600,
-              cursor: 'pointer',
+              cursor: (!amountError && form.amount && form.description) ? 'pointer' : 'not-allowed',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
               transition: 'all 0.3s',
-              marginTop: '8px'
+              marginTop: '8px',
+              opacity: (!amountError && form.amount && form.description) ? 1 : 0.7
             }}
             onMouseEnter={(e) => {
-              e.target.style.backgroundColor = '#2980b9';
-              e.target.style.transform = 'translateY(-1px)';
-              e.target.style.boxShadow = '0 4px 8px rgba(52, 152, 219, 0.3)';
+              if (!amountError && form.amount && form.description) {
+                e.target.style.backgroundColor = '#2980b9';
+                e.target.style.transform = 'translateY(-1px)';
+                e.target.style.boxShadow = '0 4px 8px rgba(52, 152, 219, 0.3)';
+              }
             }}
             onMouseLeave={(e) => {
-              e.target.style.backgroundColor = '#3498db';
-              e.target.style.transform = 'translateY(0)';
-              e.target.style.boxShadow = 'none';
+              if (!amountError && form.amount && form.description) {
+                e.target.style.backgroundColor = '#3498db';
+                e.target.style.transform = 'translateY(0)';
+                e.target.style.boxShadow = 'none';
+              }
             }}
           >
             <span>+</span> Add Expense
@@ -247,6 +317,8 @@ export default function ExpenseForm({ projectId, refresh }) {
             placeholder="Description"
             value={form.description}
             onChange={e => setForm({ ...form, description: e.target.value })}
+            onFocus={(e) => handleInputFocus(e)}
+            onBlur={handleInputBlur}
             style={{
               padding: '12px',
               border: '1px solid #e2e8f0',
@@ -256,49 +328,49 @@ export default function ExpenseForm({ projectId, refresh }) {
               transition: 'all 0.3s',
               backgroundColor: '#f8fafc'
             }}
-            onFocus={(e) => {
-              e.target.style.borderColor = '#3498db';
-              e.target.style.backgroundColor = 'white';
-              e.target.style.boxShadow = '0 0 0 3px rgba(52, 152, 219, 0.1)';
-            }}
-            onBlur={(e) => {
-              e.target.style.borderColor = '#e2e8f0';
-              e.target.style.backgroundColor = '#f8fafc';
-              e.target.style.boxShadow = 'none';
-            }}
             required
           />
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="Amount (AED)"
-            value={form.amount}
-            onChange={e => setForm({ ...form, amount: e.target.value })}
-            style={{
-              padding: '12px',
-              border: '1px solid #e2e8f0',
-              borderRadius: '8px',
-              fontSize: '14px',
-              outline: 'none',
-              transition: 'all 0.3s',
-              backgroundColor: '#f8fafc'
-            }}
-            onFocus={(e) => {
-              e.target.style.borderColor = '#3498db';
-              e.target.style.backgroundColor = 'white';
-              e.target.style.boxShadow = '0 0 0 3px rgba(52, 152, 219, 0.1)';
-            }}
-            onBlur={(e) => {
-              e.target.style.borderColor = '#e2e8f0';
-              e.target.style.backgroundColor = '#f8fafc';
-              e.target.style.boxShadow = 'none';
-            }}
-            required
-          />
+          <div style={{ position: 'relative' }}>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              placeholder="Amount (AED)"
+              value={form.amount}
+              onChange={handleAmountChange}
+              onBlur={handleAmountBlur}
+              onFocus={handleAmountFocus}
+              style={{
+                width: '100%',
+                padding: '12px',
+                border: `1px solid ${amountError ? '#e74c3c' : '#e2e8f0'}`,
+                borderRadius: '8px',
+                fontSize: '14px',
+                outline: 'none',
+                transition: 'all 0.3s',
+                backgroundColor: '#f8fafc'
+              }}
+              required
+            />
+            {amountError && (
+              <p style={{ 
+                color: '#e74c3c', 
+                fontSize: '11px', 
+                marginTop: '4px',
+                marginBottom: 0,
+                position: 'absolute',
+                bottom: '-20px',
+                left: 0
+              }}>
+                {amountError}
+              </p>
+            )}
+          </div>
           <select
             value={form.category}
             onChange={e => setForm({ ...form, category: e.target.value })}
+            onFocus={(e) => handleInputFocus(e)}
+            onBlur={handleInputBlur}
             style={{
               padding: '12px',
               border: '1px solid #e2e8f0',
@@ -315,34 +387,40 @@ export default function ExpenseForm({ projectId, refresh }) {
           </select>
           
           {/* Submit Button - Full width below */}
-          <div style={{ gridColumn: 'span 3', marginTop: '8px' }}>
+          <div style={{ gridColumn: 'span 3', marginTop: '16px' }}>
             <button 
               type="submit"
+              disabled={!!amountError || !form.amount || !form.description}
               style={{
                 width: '100%',
-                backgroundColor: '#3498db',
+                backgroundColor: (!amountError && form.amount && form.description) ? '#3498db' : '#bdc3c7',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
                 padding: '12px',
                 fontSize: '15px',
                 fontWeight: 600,
-                cursor: 'pointer',
+                cursor: (!amountError && form.amount && form.description) ? 'pointer' : 'not-allowed',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '8px',
-                transition: 'all 0.3s'
+                transition: 'all 0.3s',
+                opacity: (!amountError && form.amount && form.description) ? 1 : 0.7
               }}
               onMouseEnter={(e) => {
-                e.target.style.backgroundColor = '#2980b9';
-                e.target.style.transform = 'translateY(-1px)';
-                e.target.style.boxShadow = '0 4px 8px rgba(52, 152, 219, 0.3)';
+                if (!amountError && form.amount && form.description) {
+                  e.target.style.backgroundColor = '#2980b9';
+                  e.target.style.transform = 'translateY(-1px)';
+                  e.target.style.boxShadow = '0 4px 8px rgba(52, 152, 219, 0.3)';
+                }
               }}
               onMouseLeave={(e) => {
-                e.target.style.backgroundColor = '#3498db';
-                e.target.style.transform = 'translateY(0)';
-                e.target.style.boxShadow = 'none';
+                if (!amountError && form.amount && form.description) {
+                  e.target.style.backgroundColor = '#3498db';
+                  e.target.style.transform = 'translateY(0)';
+                  e.target.style.boxShadow = 'none';
+                }
               }}
             >
               <span>+</span> Add Expense
@@ -376,12 +454,14 @@ export default function ExpenseForm({ projectId, refresh }) {
         display: 'grid', 
         gridTemplateColumns: '2fr 1fr 1fr auto', 
         gap: '12px',
-        alignItems: 'center'
+        alignItems: 'start'
       }}>
         <input
           placeholder="Description"
           value={form.description}
           onChange={e => setForm({ ...form, description: e.target.value })}
+          onFocus={(e) => handleInputFocus(e)}
+          onBlur={handleInputBlur}
           style={{
             padding: '12px',
             border: '1px solid #e2e8f0',
@@ -391,49 +471,46 @@ export default function ExpenseForm({ projectId, refresh }) {
             transition: 'all 0.3s',
             backgroundColor: '#f8fafc'
           }}
-          onFocus={(e) => {
-            e.target.style.borderColor = '#3498db';
-            e.target.style.backgroundColor = 'white';
-            e.target.style.boxShadow = '0 0 0 3px rgba(52, 152, 219, 0.1)';
-          }}
-          onBlur={(e) => {
-            e.target.style.borderColor = '#e2e8f0';
-            e.target.style.backgroundColor = '#f8fafc';
-            e.target.style.boxShadow = 'none';
-          }}
           required
         />
-        <input
-          type="number"
-          min="0"
-          step="0.01"
-          placeholder="Amount (AED)"
-          value={form.amount}
-          onChange={e => setForm({ ...form, amount: e.target.value })}
-          style={{
-            padding: '12px',
-            border: '1px solid #e2e8f0',
-            borderRadius: '8px',
-            fontSize: '14px',
-            outline: 'none',
-            transition: 'all 0.3s',
-            backgroundColor: '#f8fafc'
-          }}
-          onFocus={(e) => {
-            e.target.style.borderColor = '#3498db';
-            e.target.style.backgroundColor = 'white';
-            e.target.style.boxShadow = '0 0 0 3px rgba(52, 152, 219, 0.1)';
-          }}
-          onBlur={(e) => {
-            e.target.style.borderColor = '#e2e8f0';
-            e.target.style.backgroundColor = '#f8fafc';
-            e.target.style.boxShadow = 'none';
-          }}
-          required
-        />
+        <div>
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            placeholder="Amount (AED)"
+            value={form.amount}
+            onChange={handleAmountChange}
+            onBlur={handleAmountBlur}
+            onFocus={handleAmountFocus}
+            style={{
+              width: '100%',
+              padding: '12px',
+              border: `1px solid ${amountError ? '#e74c3c' : '#e2e8f0'}`,
+              borderRadius: '8px',
+              fontSize: '14px',
+              outline: 'none',
+              transition: 'all 0.3s',
+              backgroundColor: '#f8fafc'
+            }}
+            required
+          />
+          {amountError && (
+            <p style={{ 
+              color: '#e74c3c', 
+              fontSize: '11px', 
+              marginTop: '4px',
+              marginBottom: 0
+            }}>
+              ⚠️ {amountError}
+            </p>
+          )}
+        </div>
         <select
           value={form.category}
           onChange={e => setForm({ ...form, category: e.target.value })}
+          onFocus={(e) => handleInputFocus(e)}
+          onBlur={handleInputBlur}
           style={{
             padding: '12px',
             border: '1px solid #e2e8f0',
@@ -450,31 +527,38 @@ export default function ExpenseForm({ projectId, refresh }) {
         </select>
         <button 
           type="submit"
+          disabled={!!amountError || !form.amount || !form.description}
           style={{
-            backgroundColor: '#3498db',
+            backgroundColor: (!amountError && form.amount && form.description) ? '#3498db' : '#bdc3c7',
             color: 'white',
             border: 'none',
             borderRadius: '8px',
             padding: '12px 24px',
             fontSize: '14px',
             fontWeight: 600,
-            cursor: 'pointer',
+            cursor: (!amountError && form.amount && form.description) ? 'pointer' : 'not-allowed',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
             transition: 'all 0.3s',
-            whiteSpace: 'nowrap'
+            whiteSpace: 'nowrap',
+            opacity: (!amountError && form.amount && form.description) ? 1 : 0.7,
+            height: '45px'
           }}
           onMouseEnter={(e) => {
-            e.target.style.backgroundColor = '#2980b9';
-            e.target.style.transform = 'translateY(-1px)';
-            e.target.style.boxShadow = '0 4px 8px rgba(52, 152, 219, 0.3)';
+            if (!amountError && form.amount && form.description) {
+              e.target.style.backgroundColor = '#2980b9';
+              e.target.style.transform = 'translateY(-1px)';
+              e.target.style.boxShadow = '0 4px 8px rgba(52, 152, 219, 0.3)';
+            }
           }}
           onMouseLeave={(e) => {
-            e.target.style.backgroundColor = '#3498db';
-            e.target.style.transform = 'translateY(0)';
-            e.target.style.boxShadow = 'none';
+            if (!amountError && form.amount && form.description) {
+              e.target.style.backgroundColor = '#3498db';
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = 'none';
+            }
           }}
         >
           <span>+</span> Add Expense
